@@ -53,6 +53,17 @@
         android:textAppearance="?attr/textAppearanceBodyLarge"
         android:textColor="@color/viby_text_secondary" />
 
+    <!-- synced lyrics: the sung line is highlighted and kept in view; a tap seeks to it -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/lyricsLines"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingTop="8dp"
+        android:paddingBottom="160dp"
+        android:visibility="gone" />
+
     <androidx.core.widget.NestedScrollView
         android:id="@+id/lyricsScroll"
         android:layout_width="match_parent"

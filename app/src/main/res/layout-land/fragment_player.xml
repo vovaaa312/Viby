@@ -108,6 +108,18 @@
         app:layout_constraintBottom_toTopOf="@id/lyricsPullHandle">
 
         <ImageButton
+            android:id="@+id/favoriteButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/ctx_favorite"
+            android:padding="20dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_favorite_border"
+            app:tint="@color/viby_on_control_panel" />
+
+        <ImageButton
             android:id="@+id/shuffleButton"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -182,6 +194,18 @@
             android:padding="20dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_repeat"
+            app:tint="@color/viby_on_control_panel" />
+
+        <ImageButton
+            android:id="@+id/lyricsButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/lyrics_button"
+            android:padding="20dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_lyrics"
             app:tint="@color/viby_on_control_panel" />
     </LinearLayout>
 

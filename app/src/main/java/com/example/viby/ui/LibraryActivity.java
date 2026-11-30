@@ -218,6 +218,7 @@ public class LibraryActivity extends AppCompatActivity implements LibraryAdapter
                 scheduleRecompute();
             }
         });
+        SearchFieldClear.attach(search, findViewById(R.id.librarySearchClear));
 
         setUpTabs();
         setUpFilters();

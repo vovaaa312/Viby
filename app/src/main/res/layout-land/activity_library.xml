@@ -16,21 +16,39 @@
         app:contentInsetStartWithNavigation="0dp"
         app:navigationIcon="?attr/homeAsUpIndicator">
 
-        <EditText
-            android:id="@+id/librarySearch"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_search"
-            android:drawableStart="@drawable/ic_search"
-            android:drawablePadding="8dp"
-            android:hint="@string/library_search_hint"
-            android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:maxLines="1"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:focusableInTouchMode="true">
+
+            <EditText
+                android:id="@+id/librarySearch"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_search"
+                android:drawableStart="@drawable/ic_search"
+                android:drawablePadding="8dp"
+                android:hint="@string/library_search_hint"
+                android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingStart="12dp"
+                android:paddingEnd="40dp"
+                android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+            <!-- clears the query and hides the keyboard -->
+            <ImageButton
+                android:id="@+id/librarySearchClear"
+                android:layout_width="40dp"
+                android:layout_height="38dp"
+                android:layout_gravity="end|center_vertical"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/search_clear"
+                android:src="@drawable/ic_close"
+                android:visibility="gone" />
+        </FrameLayout>
     </com.google.android.material.appbar.MaterialToolbar>
 
     <LinearLayout

@@ -48,6 +48,12 @@ public class PlayerFragment extends Fragment {
     private ImageButton shuffleButton;
     private ImageButton repeatButton;
     private TextView trackCounter;
+    private ImageButton favoriteButton;
+    /** Row id of the playing item; null for items that are not in the library. */
+    private final androidx.lifecycle.MutableLiveData<Long> currentTrackId =
+            new androidx.lifecycle.MutableLiveData<>(null);
+    @Nullable
+    private Track currentTrack;
 
     private final Handler progressHandler = new Handler(Looper.getMainLooper());
     private boolean userSeeking;
@@ -92,6 +98,7 @@ public class PlayerFragment extends Fragment {
         public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
             updateCounter();
             loadWaveform();
+            updateTrackId();
         }
 
         @Override
@@ -124,6 +131,18 @@ public class PlayerFragment extends Fragment {
         ImageButton prevButton = view.findViewById(R.id.prevButton);
         ImageButton nextButton = view.findViewById(R.id.nextButton);
         View lyricsPullHandle = view.findViewById(R.id.lyricsPullHandle);
+        favoriteButton = view.findViewById(R.id.favoriteButton);
+        view.findViewById(R.id.lyricsButton).setOnClickListener(v -> showLyrics());
+        favoriteButton.setOnClickListener(v -> toggleFavorite());
+        com.example.viby.data.TrackDao dao =
+                com.example.viby.data.VibyDatabase.get(requireContext()).trackDao();
+        androidx.lifecycle.Transformations.switchMap(currentTrackId, id -> id == null
+                        ? new androidx.lifecycle.MutableLiveData<>(null)
+                        : dao.observeById(id))
+                .observe(getViewLifecycleOwner(), this::showFavorite);
+        // holding next/previous winds the track; a tap still skips
+        HoldToSeek.attach(nextButton, () -> controller, 1);
+        HoldToSeek.attach(prevButton, () -> controller, -1);
 
         trackTitle.setSelected(true); // бегущая строка для длинных названий
 
@@ -246,7 +265,50 @@ public class PlayerFragment extends Fragment {
         super.onDestroyView();
     }
 
+    private void updateTrackId() {
+        MediaItem item = controller != null ? controller.getCurrentMediaItem() : null;
+        Long id = null;
+        if (item != null) {
+            try {
+                id = Long.parseLong(item.mediaId);
+            } catch (NumberFormatException notALibraryTrack) {
+                id = null;
+            }
+        }
+        if (!java.util.Objects.equals(id, currentTrackId.getValue())) {
+            currentTrackId.setValue(id);
+        }
+    }
+
+    private void showFavorite(@Nullable Track track) {
+        currentTrack = track;
+        boolean favorite = track != null && track.favorite;
+        favoriteButton.setEnabled(track != null);
+        favoriteButton.setAlpha(track != null ? 1f : 0.4f);
+        favoriteButton.setImageResource(favorite
+                ? R.drawable.ic_favorite : R.drawable.ic_favorite_border);
+        favoriteButton.setContentDescription(getString(favorite
+                ? R.string.ctx_unfavorite : R.string.ctx_favorite));
+    }
+
+    /** One tap, like the heart of the desktop player; every copy of the song follows. */
+    private void toggleFavorite() {
+        Track track = currentTrack;
+        if (track == null) {
+            return;
+        }
+        boolean favorite = !track.favorite;
+        favoriteButton.setImageResource(favorite
+                ? R.drawable.ic_favorite : R.drawable.ic_favorite_border);
+        favoriteButton.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
+        android.content.Context app = requireContext().getApplicationContext();
+        com.example.viby.data.VibyDatabase.dbExecutor.execute(() ->
+                com.example.viby.data.VibyDatabase.get(app).trackDao().setFavorite(
+                        track.id, track.filePath, track.videoId, favorite));
+    }
+
     private void updateAll() {
+        updateTrackId();
         updateMetadata();
         updatePlayButton();
         updateModeButtons();

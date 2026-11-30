@@ -264,14 +264,17 @@
     <string name="track_radio_empty">Wait until the radio track list has loaded</string>
     <string name="lyrics_title">Lyrics</string>
     <string name="lyrics_handle_description">Swipe up to open the track lyrics</string>
-    <string name="lyrics_loading">Looking for text on YouTube…</string>
+    <string name="lyrics_loading">Looking for lyrics…</string>
     <string name="lyrics_source_manual">YouTube subtitles · %1$s</string>
     <string name="lyrics_source_automatic">Automatic YouTube subtitles · %1$s</string>
     <string name="lyrics_source_music">YouTube Music lyrics</string>
     <string name="lyrics_source_music_attributed">YouTube Music · %1$s</string>
-    <string name="lyrics_not_found">YouTube has no available text or subtitles for this track</string>
-    <string name="lyrics_local_track">YouTube text is unavailable for a track added from this device</string>
-    <string name="lyrics_load_failed">Could not load text from YouTube. Check your connection and try again</string>
+    <string name="lyrics_not_found">No lyrics for this track on LRCLIB or YouTube</string>
+    <string name="lyrics_local_track">No lyrics found for this track</string>
+    <string name="lyrics_load_failed">Could not load the lyrics. Check your connection and try again</string>
+    <string name="lyrics_button">Lyrics</string>
+    <string name="lyrics_source_lrclib">LRCLIB</string>
+    <string name="lyrics_synced_hint">%1$s · tap a line to jump to it</string>
     <string name="playlist_fast_scroll">Fast playlist scrolling</string>
 
     <!-- Misc -->

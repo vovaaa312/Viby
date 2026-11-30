@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.TimeZone;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Loads the subtitle text exposed on a track's YouTube watch page. */
+/** Loads a track's lyrics: synced from LRCLIB, else YouTube Music, else the video's subtitles. */
 public final class YoutubeLyricsRepository {
 
     private static final int MAX_WATCH_PAGE_CHARS = 8_000_000;
@@ -50,15 +50,27 @@ public final class YoutubeLyricsRepository {
         public final String text;
         public final Source source;
         public final String detail;
+        /** Lines with the moment they are sung; empty when only plain text is known. */
+        public final List<TimedLine> lines;
 
         Lyrics(String text, Source source, String detail) {
+            this(text, source, detail, java.util.Collections.emptyList());
+        }
+
+        Lyrics(String text, Source source, String detail, List<TimedLine> lines) {
             this.text = text;
             this.source = source;
             this.detail = detail;
+            this.lines = java.util.Collections.unmodifiableList(new ArrayList<>(lines));
+        }
+
+        public boolean isSynced() {
+            return !lines.isEmpty();
         }
     }
 
     public enum Source {
+        LRCLIB,
         YOUTUBE_MUSIC,
         MANUAL_SUBTITLES,
         AUTOMATIC_SUBTITLES
@@ -97,35 +109,71 @@ public final class YoutubeLyricsRepository {
     private YoutubeLyricsRepository() {
     }
 
+    /**
+     * Synced lyrics from LRCLIB first (by artist, title and length), then YouTube Music, then
+     * the video's subtitles (timed), then LRCLIB's plain text.
+     */
     public static Lyrics load(Context context, String mediaId,
                               @Nullable String metadataVideoId,
                               @Nullable String metadataSourceUrl) throws Exception {
         Context app = context.getApplicationContext();
         String videoId = clean(metadataVideoId);
         String sourceUrl = clean(metadataSourceUrl);
+        Track track = findTrack(app, mediaId);
 
         if (videoId == null && sourceUrl != null) {
             videoId = YoutubeUrlParser.videoId(sourceUrl);
         }
-        if (videoId == null) {
-            Track track = findTrack(app, mediaId);
-            if (track != null) {
-                videoId = clean(track.videoId);
-                sourceUrl = clean(track.sourceUrl);
-                if (videoId == null) {
-                    videoId = YoutubeUrlParser.videoId(sourceUrl);
-                }
+        if (videoId == null && track != null) {
+            videoId = clean(track.videoId);
+            sourceUrl = clean(track.sourceUrl);
+            if (videoId == null) {
+                videoId = YoutubeUrlParser.videoId(sourceUrl);
             }
         }
-        if (videoId == null) {
-            throw new MissingLyricsException(MissingReason.NO_YOUTUBE_SOURCE);
-        }
-
-        Lyrics cached = memoryCache.get(videoId);
+        String title = track != null ? clean(track.title) : null;
+        String cacheKey = videoId != null ? videoId : "lrclib:" + mediaId;
+        Lyrics cached = memoryCache.get(cacheKey);
         if (cached != null) {
             return cached;
         }
 
+        LrclibLyrics.Result lrclib = null;
+        if (title != null) {
+            try {
+                lrclib = LrclibLyrics.find(track.uploader, title, track.durationMs);
+            } catch (Exception ignored) {
+                // LRCLIB is one source of several
+            }
+        }
+        if (lrclib != null && !lrclib.synced.isEmpty()) {
+            Lyrics result = new Lyrics(lrclib.plain, Source.LRCLIB, "LRCLIB", lrclib.synced);
+            memoryCache.put(cacheKey, result);
+            return result;
+        }
+        if (videoId == null) {
+            if (lrclib != null) {
+                Lyrics result = new Lyrics(lrclib.plain, Source.LRCLIB, "LRCLIB");
+                memoryCache.put(cacheKey, result);
+                return result;
+            }
+            throw new MissingLyricsException(MissingReason.NO_YOUTUBE_SOURCE);
+        }
+        try {
+            Lyrics youtube = loadYoutube(app, videoId);
+            memoryCache.put(cacheKey, youtube);
+            return youtube;
+        } catch (Exception error) {
+            if (lrclib != null) {
+                Lyrics result = new Lyrics(lrclib.plain, Source.LRCLIB, "LRCLIB");
+                memoryCache.put(cacheKey, result);
+                return result;
+            }
+            throw error;
+        }
+    }
+
+    private static Lyrics loadYoutube(Context app, String videoId) throws Exception {
         String watchUrl = "https://www.youtube.com/watch?v=" + videoId
                 + "&hl=" + Locale.getDefault().getLanguage()
                 + "&bpctr=9999999999&has_verified=1";
@@ -134,10 +182,8 @@ public final class YoutubeLyricsRepository {
         try {
             MusicLyrics musicLyrics = loadYoutubeMusicLyrics(videoId, cookies);
             if (musicLyrics != null && !musicLyrics.text.isEmpty()) {
-                Lyrics result = new Lyrics(musicLyrics.text, Source.YOUTUBE_MUSIC,
+                return new Lyrics(musicLyrics.text, Source.YOUTUBE_MUSIC,
                         musicLyrics.attribution);
-                memoryCache.put(videoId, result);
-                return result;
             }
         } catch (Exception error) {
             // Ordinary video subtitles remain a useful fallback if YouTube Music
@@ -163,11 +209,51 @@ public final class YoutubeLyricsRepository {
         if (text.isEmpty()) {
             throw new MissingLyricsException(MissingReason.NOT_FOUND);
         }
-        Lyrics result = new Lyrics(text,
+        return new Lyrics(text,
                 caption.automatic ? Source.AUTOMATIC_SUBTITLES : Source.MANUAL_SUBTITLES,
-                caption.language);
-        memoryCache.put(videoId, result);
-        return result;
+                caption.language, parseJson3Timed(payload));
+    }
+
+    /**
+     * Subtitle lines with their start time (json3 "tStartMs"); a repeated line keeps its first
+     * time, like in the plain text.
+     */
+    static List<TimedLine> parseJson3Timed(String payload) {
+        if (!payload.trim().startsWith("{")) {
+            return java.util.Collections.emptyList();
+        }
+        JSONArray events;
+        try {
+            events = new JSONObject(payload).optJSONArray("events");
+        } catch (org.json.JSONException malformed) {
+            return java.util.Collections.emptyList();
+        }
+        if (events == null) {
+            return java.util.Collections.emptyList();
+        }
+        List<TimedLine> timed = new ArrayList<>();
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < events.length(); i++) {
+            JSONObject event = events.optJSONObject(i);
+            JSONArray segments = event != null ? event.optJSONArray("segs") : null;
+            if (segments == null) {
+                continue;
+            }
+            StringBuilder cue = new StringBuilder();
+            for (int j = 0; j < segments.length(); j++) {
+                JSONObject segment = segments.optJSONObject(j);
+                if (segment != null) {
+                    cue.append(segment.optString("utf8", ""));
+                }
+            }
+            int before = lines.size();
+            appendLines(lines, cue.toString());
+            long start = event.optLong("tStartMs", 0);
+            for (int k = before; k < lines.size(); k++) {
+                timed.add(new TimedLine(start, lines.get(k)));
+            }
+        }
+        return timed;
     }
 
     @Nullable

@@ -78,6 +78,10 @@ public interface TrackDao {
     @Query("SELECT * FROM tracks WHERE id IN (:ids)")
     List<Track> getByIdsSync(List<Long> ids);
 
+    /** The row behind the playing item, kept current (the player's favorite button). */
+    @Query("SELECT * FROM tracks WHERE id = :id")
+    androidx.lifecycle.LiveData<Track> observeById(long id);
+
     /** Updates every row that shares the media file or the YouTube video with the given row. */
     @Query("UPDATE tracks SET favorite = :favorite WHERE id = :id "
             + "OR (:filePath IS NOT NULL AND :filePath != '' AND filePath = :filePath) "
