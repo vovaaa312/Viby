@@ -49,8 +49,9 @@ The current **smart download** implementation uses metadata placeholders, on-dem
 - Editable playback queue with drag-and-drop reordering and track removal.
 - Queue reset that also disables shuffle.
 - The currently playing track is brought into view at the top when the queue panel opens.
-- Shuffle, repeat, previous/next, seeking, full player, and persistent mini player.
-- Lyrics panel pulled up from the player, using YouTube Music lyrics first and YouTube manual/automatic subtitles as fallbacks.
+- Shuffle, repeat, previous/next, seeking, full player, and persistent mini player. Holding previous or next winds the track back or forward while it keeps playing.
+- A heart next to the player controls adds the playing track to favorites in one tap.
+- Lyrics panel opened from the lyrics button or by pulling up from the player. Synced lyrics come from LRCLIB first, then YouTube Music lyrics and YouTube manual/automatic subtitles (timed). Synced lyrics follow the song karaoke-style: the sung line is highlighted and kept in view, and tapping a line seeks to it.
 - Volume leveling: every track is measured once (EBU R128 loudness) and played at a common level; quiet tracks are boosted through a limiter so they do not clip. Measuring happens while charging, and the playing and next track are measured right away.
 - Smooth track changes: the end of a track fades out and the next one fades in (off, 1 s, 3 s, or a custom length up to 12 s).
 - Gapless playback of MP3 files with encoder delay/padding information.
@@ -59,7 +60,7 @@ The current **smart download** implementation uses metadata placeholders, on-dem
 ### Library
 
 - A **Library** screen with **Tracks**, **Artists**, **Albums**, and **Folders** tabs across every playlist. Copies of the same song in several playlists appear once, and YouTube "Artist - Topic" channels are merged with the artist.
-- Global search by title, artist, album, and playlist.
+- Global search by title, artist, album, and playlist, with a clear button that also hides the keyboard.
 - Filters: all, favorites, recently added, recently played, not downloaded, and failed downloads.
 - Sorting by title, artist, album, date added, last played, play count, or duration, in either direction. The last tab, filter, and sort are remembered.
 - Multi-select actions: play, add to the queue, play next, favorite, copy to a playlist, retry failed downloads, and delete.
@@ -118,10 +119,10 @@ The **Storage & backups** screen (drawer → **Settings**) protects the library:
 
 - Only `arm64-v8a` phones/tablets and `x86_64` emulators are included in the APK.
 - The APK is large (currently roughly 117 MB) because it bundles Python, `yt-dlp`, and FFmpeg.
-- Viby does not yet provide a genre view, tag editor, synchronized line-by-line lyrics, an Android Auto browser, widgets, or Chromecast. Track changes fade out and in rather than overlapping two tracks.
+- Viby does not yet provide a genre view, tag editor, an Android Auto browser, widgets, or Chromecast. Track changes fade out and in rather than overlapping two tracks.
 - Download throughput for large playlists still needs profiling and optimization. Jobs currently prioritize correctness and deterministic state over maximum parallelism.
 - Release APKs use a permanent local signing key. CI-generated and reproducible release builds are still planned.
-- The regression suite currently contains 154 local unit tests and 30 Android instrumentation tests. `lintDebug` passes without errors; remaining warnings are tracked technical debt.
+- The regression suite currently contains 164 local unit tests and 30 Android instrumentation tests. `lintDebug` passes without errors; remaining warnings are tracked technical debt.
 - OAuth, live YouTube/yt-dlp behavior, network interruption recovery, Bluetooth/audio-focus behavior, and real update installation still require manual smoke testing.
 - YouTube login cookies are sensitive data. Backup exclusions and further WebView/cookie hardening are planned.
 
@@ -144,7 +145,7 @@ The **Storage & backups** screen (drawer → **Settings**) protects the library:
 
 ### Player and library completeness
 
-- Add a home-screen widget, an Android Auto browser, and synchronized lyrics; consider tag editing and Chromecast later.
+- Add a home-screen widget and an Android Auto browser; consider tag editing and Chromecast later.
 
 ## Building
 
